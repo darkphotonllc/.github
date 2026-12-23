@@ -1,0 +1,55 @@
+name: Record a published production release
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      image-digest:
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate release
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          VERSION: ${{ inputs.version }}
+          DIGEST: ${{ inputs.image-digest }}
+        run: |
+          set -euo pipefail
+          [[ "$EVENT" == push && "$REF" == refs/heads/main ]] || {
+            echo "::error::Releases require a push to main." >&2; exit 1;
+          }
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+            echo "::error::Invalid release version." >&2; exit 1;
+          }
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]] || {
+            echo "::error::A published image digest is required." >&2; exit 1;
+          }
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+      - name: Create the immutable Git release tag
+        env:
+          VERSION: ${{ inputs.version }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if git rev-parse --verify --quiet "refs/tags/$tag" >/dev/null; then
+            [[ "$(git rev-parse "refs/tags/$tag^{}")" == "$SHA" ]] || {
+              echo "::error::Release tag already points to another commit." >&2; exit 1;
+            }
+          else
+            git tag "$tag" "$SHA"
+            git push origin "refs/tags/$tag"
+          fi

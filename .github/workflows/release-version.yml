@@ -1,0 +1,66 @@
+name: Calculate a production version
+
+on:
+  workflow_call:
+    outputs:
+      version:
+        description: Semantic version without the v prefix
+        value: ${{ jobs.version.outputs.version }}
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Require a main branch push
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          [[ "$EVENT" == push && "$REF" == refs/heads/main ]] || {
+            echo "::error::Production versions require a push to main." >&2; exit 1;
+          }
+      - name: Reject stale runs
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const branch = await github.rest.repos.getBranch({...context.repo, branch: 'main'});
+            if (branch.data.commit.sha !== context.sha) {
+              throw new Error('Main has moved; release its current commit instead.');
+            }
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require an existing reachable release baseline
+        run: |
+          set -euo pipefail
+          git tag --merged HEAD --list |
+            grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' >/dev/null || {
+            echo "::error::Create and review an initial vMAJOR.MINOR.PATCH baseline tag first." >&2
+            exit 1
+          }
+      - name: Calculate version from commit history
+        id: semantic
+        uses: PaulHatch/semantic-version@5ae1354e589c5a67345fb2c6e65b025ff676d7c7 # v6.0.7
+        with:
+          tag_prefix: v
+          version_format: "${major}.${minor}.${patch}"
+          search_commit_body: true
+          enable_prerelease_mode: false
+      - name: Validate version
+        id: version
+        env:
+          VERSION: ${{ steps.semantic.outputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+            echo "::error::Version calculation did not return a stable SemVer." >&2; exit 1;
+          }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"

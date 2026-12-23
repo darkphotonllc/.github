@@ -1,0 +1,109 @@
+name: Website delivery
+
+on:
+  push:
+    branches:
+      - "**"
+
+concurrency:
+  group: website-delivery-${{ github.ref }}
+  queue: max
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: "24"
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4.3.1
+        with:
+          version: v3.19.0
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - run: helm lint ./chart --strict
+      - run: helm lint ./chart -f chart/values-eks.yaml --strict
+      - run: sh tests/chart-image.test.sh
+
+  version:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    permissions:
+      contents: read
+    uses: darkphotonllc/.github/.github/workflows/release-version.yml@WORKFLOW_COMMIT_SHA
+
+  publish:
+    if: >-
+      always() && needs.verify.result == 'success' &&
+      (needs.version.result == 'success' || needs.version.result == 'skipped')
+    needs: [verify, version]
+    permissions:
+      contents: read
+      id-token: write
+    uses: darkphotonllc/.github/.github/workflows/build-publish.yml@WORKFLOW_COMMIT_SHA
+    with:
+      aws-account-id: ${{ vars.AWS_ACCOUNT_ID }}
+      aws-region: us-east-1
+      role-arn: ${{ github.ref == 'refs/heads/main' && vars.PROD_ECR_ROLE_ARN || vars.PREVIEW_ECR_ROLE_ARN }}
+      repository: darkphoton
+      image-tag: ${{ github.ref == 'refs/heads/main' && format('v{0}', needs.version.outputs.version) || format('preview-{0}-{1}', github.sha, github.run_id) }}
+
+  record:
+    if: github.ref == 'refs/heads/main'
+    needs: [version, publish]
+    permissions:
+      contents: write
+    uses: darkphotonllc/.github/.github/workflows/record-release.yml@WORKFLOW_COMMIT_SHA
+    with:
+      version: ${{ needs.version.outputs.version }}
+      image-digest: ${{ needs.publish.outputs.digest }}
+
+  staging:
+    if: github.ref != 'refs/heads/main'
+    needs: publish
+    permissions:
+      contents: read
+    uses: darkphotonllc/.github/.github/workflows/propose-gitops.yml@WORKFLOW_COMMIT_SHA
+    secrets:
+      APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+    with:
+      gitops-owner: darkphotonllc
+      gitops-repository: gitops
+      base-branch: staging
+      environment: gitops-staging
+      values-file: clusters/kind/site-values.json
+      application-file: clusters/kind/site-application.json
+      chart-repository-url: https://github.com/darkphotonllc/darkphoton.git
+      image-repository: ${{ needs.publish.outputs.repository }}
+      image-digest: ${{ needs.publish.outputs.digest }}
+
+  production:
+    if: github.ref == 'refs/heads/main'
+    needs: [publish, record]
+    permissions:
+      contents: read
+    uses: darkphotonllc/.github/.github/workflows/propose-gitops.yml@WORKFLOW_COMMIT_SHA
+    secrets:
+      APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+    with:
+      gitops-owner: darkphotonllc
+      gitops-repository: gitops
+      base-branch: main
+      environment: gitops-production
+      values-file: clusters/darkphoton/site-values.json
+      application-file: clusters/darkphoton/site-application.json
+      chart-repository-url: https://github.com/darkphotonllc/darkphoton.git
+      image-repository: ${{ needs.publish.outputs.repository }}
+      image-digest: ${{ needs.publish.outputs.digest }}
