@@ -55,7 +55,7 @@ jobs:
       aws-account-id: ${{ vars.AWS_ACCOUNT_ID }}
       aws-region: us-east-1
       role-arn: ${{ github.ref == 'refs/heads/main' && vars.PROD_ECR_ROLE_ARN || vars.PREVIEW_ECR_ROLE_ARN }}
-      repository: darkphoton
+      repository: ${{ github.ref == 'refs/heads/main' && 'darkphoton' || 'darkphoton-preview' }}
       image-tag: ${{ github.ref == 'refs/heads/main' && format('v{0}', needs.version.outputs.version) || format('preview-{0}-{1}', github.sha, github.run_id) }}
 
   record:

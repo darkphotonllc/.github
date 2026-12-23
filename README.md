@@ -33,9 +33,12 @@ Before using it:
    `PROD_ECR_ROLE_ARN` as caller repository variables. Set up separate AWS
    OIDC roles with short-lived credentials. The production role must trust
    only the protected main ref; the preview role must exclude main and be
-   limited to trusted branch pushes. Match the repository's actual GitHub
-   OIDC subject format and `sts.amazonaws.com` audience. Neither role nor
-   GitHub App is created here.
+   limited to trusted branches. The example publishes main to `darkphoton`
+   and other branches to `darkphoton-preview`; scope each role to its own
+   repository. Match the repository's actual GitHub OIDC subject format and
+   `sts.amazonaws.com` audience. IAM branch-subject trust cannot itself
+   restrict the event to a push or enforce branch protection. Neither role
+   nor GitHub App is created here.
 4. Pre-create the caller repository's `gitops-staging` and
    `gitops-production` environments. Restrict production to protected main;
    restrict staging to trusted branches. Set environment secrets
