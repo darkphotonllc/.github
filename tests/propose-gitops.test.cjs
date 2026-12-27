@@ -88,8 +88,13 @@ test('both callers explicitly pass the required GitHub App credentials', () => {
     version: 'release-version', publish: 'build-publish', record: 'record-release',
     staging: 'propose-gitops', production: 'propose-gitops',
   };
+  const revision = example.jobs.publish.uses.split('@')[1];
+  assert.match(revision, /^[0-9a-f]{40}$/);
   for (const [job, name] of Object.entries(workflows)) {
-    assert.equal(example.jobs[job].uses, `darkphotonllc/.github/.github/workflows/${name}.yml@WORKFLOW_COMMIT_SHA`);
+    assert.equal(example.jobs[job].uses, `darkphotonllc/.github/.github/workflows/${name}.yml@${revision}`);
+  }
+  for (const job of ['staging', 'production']) {
+    assert.equal(example.jobs[job].with['chart-repository-url'], 'https://github.com/darkphotonllc/app-darkphoton-io.git');
   }
 });
 

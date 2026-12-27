@@ -4,7 +4,7 @@ Reusable GitHub Actions workflows for publishing application images and
 proposing GitOps changes. These workflows do nothing until they are committed
 and pushed to `darkphotonllc/.github` and a caller invokes a reviewed commit.
 The website is documented in
-[darkphoton](https://github.com/darkphotonllc/darkphoton), and deployment
+[app-darkphoton-io](https://github.com/darkphotonllc/app-darkphoton-io), and deployment
 configuration belongs in [gitops](https://github.com/darkphotonllc/gitops).
 
 ## Workflow contracts
@@ -20,8 +20,9 @@ configuration belongs in [gitops](https://github.com/darkphotonllc/gitops).
 connect the jobs after tests pass. It is an example, not an installed caller.
 Before using it:
 
-1. Commit and push this repository, then replace every `WORKFLOW_COMMIT_SHA`
-   with the same reviewed full commit SHA. Workflow files must remain under
+1. The example pins all workflows to a published full commit SHA. Review that
+   revision before use; when updating the publisher pin, coordinate it with the
+   production IAM trust. Workflow files must remain under
    `.github/workflows/`; the caller reference includes `.github` twice because
    it is both the repository name and part of the workflow path. A public caller needs a public workflow
    repository; otherwise configure organization access for the private
@@ -38,7 +39,9 @@ Before using it:
    repository. Match the repository's actual GitHub OIDC subject format and
    `sts.amazonaws.com` audience. IAM branch-subject trust cannot itself
    restrict the event to a push or enforce branch protection. Neither role
-   nor GitHub App is created here.
+   nor GitHub App is created here. The production trust must include the same
+   publisher SHA used by the caller; verify the configured trust is applied
+   and the actual OIDC subject matches before using production.
 4. Pre-create the caller repository's `gitops-staging` and
    `gitops-production` environments. Restrict production to protected main;
    restrict staging to trusted branches. Set environment secrets
@@ -83,6 +86,11 @@ push to the repository. Concurrent
 creation of the same tag can fail; retry the failed run. A retry of the same
 run reuses its tag. The Git release tag is written only after image
 publication, and an existing tag must point to the same commit.
+
+After a repository rename, an existing image can retain the old source URL in
+its labels, causing a retry of that immutable tag to fail. Review the existing
+image and release state and choose an explicit recovery; do not overwrite or
+delete the image automatically.
 
 Serialize the **entire caller workflow** per source ref, including version,
 publish, tag, and proposal. The example uses `queue: max`: GitHub limits the

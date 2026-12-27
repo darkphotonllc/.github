@@ -40,7 +40,7 @@ jobs:
     needs: verify
     permissions:
       contents: read
-    uses: darkphotonllc/.github/.github/workflows/release-version.yml@WORKFLOW_COMMIT_SHA
+    uses: darkphotonllc/.github/.github/workflows/release-version.yml@6f11805dad7b100b6eca47aa9c1d5591bf71b1c2
 
   publish:
     if: >-
@@ -50,7 +50,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: darkphotonllc/.github/.github/workflows/build-publish.yml@WORKFLOW_COMMIT_SHA
+    uses: darkphotonllc/.github/.github/workflows/build-publish.yml@6f11805dad7b100b6eca47aa9c1d5591bf71b1c2
     with:
       aws-account-id: ${{ vars.AWS_ACCOUNT_ID }}
       aws-region: us-east-1
@@ -63,7 +63,7 @@ jobs:
     needs: [version, publish]
     permissions:
       contents: write
-    uses: darkphotonllc/.github/.github/workflows/record-release.yml@WORKFLOW_COMMIT_SHA
+    uses: darkphotonllc/.github/.github/workflows/record-release.yml@6f11805dad7b100b6eca47aa9c1d5591bf71b1c2
     with:
       version: ${{ needs.version.outputs.version }}
       image-digest: ${{ needs.publish.outputs.digest }}
@@ -73,7 +73,7 @@ jobs:
     needs: publish
     permissions:
       contents: read
-    uses: darkphotonllc/.github/.github/workflows/propose-gitops.yml@WORKFLOW_COMMIT_SHA
+    uses: darkphotonllc/.github/.github/workflows/propose-gitops.yml@6f11805dad7b100b6eca47aa9c1d5591bf71b1c2
     secrets:
       APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
       APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
@@ -84,7 +84,7 @@ jobs:
       environment: gitops-staging
       values-file: clusters/kind/site-values.json
       application-file: clusters/kind/site-application.json
-      chart-repository-url: https://github.com/darkphotonllc/darkphoton.git
+      chart-repository-url: https://github.com/darkphotonllc/app-darkphoton-io.git
       image-repository: ${{ needs.publish.outputs.repository }}
       image-digest: ${{ needs.publish.outputs.digest }}
 
@@ -93,7 +93,7 @@ jobs:
     needs: [publish, record]
     permissions:
       contents: read
-    uses: darkphotonllc/.github/.github/workflows/propose-gitops.yml@WORKFLOW_COMMIT_SHA
+    uses: darkphotonllc/.github/.github/workflows/propose-gitops.yml@6f11805dad7b100b6eca47aa9c1d5591bf71b1c2
     secrets:
       APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
       APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
@@ -104,6 +104,6 @@ jobs:
       environment: gitops-production
       values-file: clusters/darkphoton/site-values.json
       application-file: clusters/darkphoton/site-application.json
-      chart-repository-url: https://github.com/darkphotonllc/darkphoton.git
+      chart-repository-url: https://github.com/darkphotonllc/app-darkphoton-io.git
       image-repository: ${{ needs.publish.outputs.repository }}
       image-digest: ${{ needs.publish.outputs.digest }}
