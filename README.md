@@ -1,8 +1,8 @@
 # Darkphoton reusable workflows
 
 Reusable GitHub Actions workflows for publishing application images and
-proposing GitOps changes. These workflows do nothing until they are committed
-and pushed to `darkphotonllc/.github` and a caller invokes a reviewed commit.
+proposing GitOps changes. A caller must invoke a reviewed, published commit in
+`darkphotonllc/.github` for these workflows to run.
 The website is documented in
 [app-darkphoton-io](https://github.com/darkphotonllc/app-darkphoton-io), and deployment
 configuration belongs in [gitops](https://github.com/darkphotonllc/gitops).
@@ -58,9 +58,13 @@ Before using it:
    precedence. GitHub requires the caller to pass each name even if the secret
    exists only in the environment. The workflow rejects empty credentials.
    See [GitHub's reusable workflow documentation](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows#using-inputs-and-secrets-in-a-reusable-workflow).
-5. Create and review the referenced GitOps files and both target branches;
-   the paths in the example are placeholders and do not exist yet. Wire
-   Argo CD separately. Select a deliberate kind ECR image-access mechanism.
+5. Review the referenced GitOps files and both target branches. The `staging`
+   branch has the kind values and Application files; the EKS values and
+   Application files must still be prepared and reviewed before production
+   proposals. The website's installed preview caller currently publishes only
+   and does not invoke this proposal workflow. Wire the caller and Argo CD
+   separately, and select a deliberate kind ECR image-access mechanism. See
+   the [application GitOps runbook](https://github.com/darkphotonllc/gitops/blob/staging/README.md).
 
 The `.gitignore` excludes common local credentials and generated files, but
 does not protect already tracked files or prevent forced additions. Review files
