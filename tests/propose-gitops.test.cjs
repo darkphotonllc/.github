@@ -72,6 +72,12 @@ function application(revision = 'old') {
   return {spec: {sources: [{repoURL: chartUrl, targetRevision: revision}]}};
 }
 
+test('caller supplies the configured production account and region', () => {
+  const example = readYaml(caller);
+  assert.equal(example.jobs.publish.with['aws-account-id'], '${{ vars.AWS_PRODUCTION_ACCOUNT_ID }}');
+  assert.equal(example.jobs.publish.with['aws-region'], '${{ vars.AWS_DEFAULT_REGION }}');
+});
+
 test('both callers explicitly pass the required GitHub App credentials', () => {
   const called = readYaml(workflow);
   const example = readYaml(caller);

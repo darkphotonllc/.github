@@ -30,9 +30,12 @@ Before using it:
 2. Create and review a reachable `v0.1.0` baseline tag in the website's main
    history. The workflow fails without a stable baseline; it does not create
    the baseline. Protect release tags from deletion and modification.
-3. Configure `AWS_ACCOUNT_ID`, `PREVIEW_ECR_ROLE_ARN`, and
-   `PROD_ECR_ROLE_ARN` as caller repository variables. Set up separate AWS
-   OIDC roles with short-lived credentials. The production role must trust
+3. Configure `AWS_PRODUCTION_ACCOUNT_ID`, `AWS_DEFAULT_REGION`,
+   `PREVIEW_ECR_ROLE_ARN`, and `PROD_ECR_ROLE_ARN` as variables available to
+   the caller. Organization variables can be used when the caller can access
+   them; on GitHub Free, private repositories need their own variables. Both
+   example ECR repositories are in the production AWS account. Set up separate
+   AWS OIDC roles with short-lived credentials. The production role must trust
    only the protected main ref; the preview role must exclude main and be
    limited to trusted branches. The example publishes main to `darkphoton`
    and other branches to `darkphoton-preview`; scope each role to its own

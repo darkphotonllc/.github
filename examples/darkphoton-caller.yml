@@ -52,8 +52,8 @@ jobs:
       id-token: write
     uses: darkphotonllc/.github/.github/workflows/build-publish.yml@6f11805dad7b100b6eca47aa9c1d5591bf71b1c2
     with:
-      aws-account-id: ${{ vars.AWS_ACCOUNT_ID }}
-      aws-region: us-east-1
+      aws-account-id: ${{ vars.AWS_PRODUCTION_ACCOUNT_ID }}
+      aws-region: ${{ vars.AWS_DEFAULT_REGION }}
       role-arn: ${{ github.ref == 'refs/heads/main' && vars.PROD_ECR_ROLE_ARN || vars.PREVIEW_ECR_ROLE_ARN }}
       repository: ${{ github.ref == 'refs/heads/main' && 'darkphoton' || 'darkphoton-preview' }}
       image-tag: ${{ github.ref == 'refs/heads/main' && format('v{0}', needs.version.outputs.version) || format('preview-{0}-{1}', github.sha, github.run_id) }}
