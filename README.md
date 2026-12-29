@@ -48,11 +48,17 @@ Before using it:
 4. Pre-create the caller repository's `gitops-staging` and
    `gitops-production` environments. Restrict production to protected main;
    restrict staging to trusted branches. Set environment secrets
-   `APP_CLIENT_ID` and `APP_PRIVATE_KEY` for separate GitHub Apps installed
-   only on the GitOps repository, with Contents and Pull requests write.
-   Do not grant the preview environment the production App credential or define
-   either credential as a repository or organization secret, which could serve
-   as a fallback if an environment secret is missing.
+   `APP_CLIENT_ID` and `APP_PRIVATE_KEY`; the recommended design uses separate
+   GitHub Apps installed only on the GitOps repository, with Contents and Pull
+   requests write. The existing website staging setup instead reuses an App
+   installed across the organization. Its private key can grant access beyond
+   GitOps, even when the workflow requests a GitOps-only token; restrict
+   trusted branch writers and protect the credential accordingly.
+   The planned website production setup also reuses that App, so staging and
+   production are not isolated by App identity. Prefer separate credentials
+   for new integrations; do not define either secret name as a repository or
+   organization secret, which could serve as a fallback if an environment
+   secret is missing.
    The example explicitly passes both secret names to the called workflow;
    the called job selects the environment, whose same-named secrets take
    precedence. GitHub requires the caller to pass each name even if the secret
@@ -60,10 +66,11 @@ Before using it:
    See [GitHub's reusable workflow documentation](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows#using-inputs-and-secrets-in-a-reusable-workflow).
 5. Review the referenced GitOps files and both target branches. The `staging`
    branch has the kind values and Application files; the EKS values and
-   Application files must still be prepared and reviewed before production
-   proposals. The website's installed preview caller currently publishes only
-   and does not invoke this proposal workflow. Wire the caller and Argo CD
-   separately, and select a deliberate kind ECR image-access mechanism. See
+   Application files must be reviewed and merged to GitOps `main` before
+   production proposals. The website's installed staging caller publishes previews and
+   invokes this proposal workflow using the existing cross-repository App;
+   Argo CD registration and sync remain separate. The kind ECR pull Secret
+   requires renewal. See
    the [application GitOps runbook](https://github.com/darkphotonllc/gitops/blob/staging/README.md).
 
 The `.gitignore` excludes common local credentials and generated files, but
